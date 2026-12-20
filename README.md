@@ -105,26 +105,10 @@ To test the project-subpath behaviour, place the files in a subfolder, serve the
 
 ---
 
-## Deploy to GitHub Pages
+## Run in browser
 
-1. Create an empty repository on GitHub.
-2. From this folder:
-
-```powershell
-git init -b main
-git add -A
-git commit -m "Initial commit: FiatFX fiat-only currency converter"
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git push -u origin main
-```
-
-3. In the repository: **Settings → Pages → Build and deployment**
-   - **Source:** `Deploy from a branch`
-   - **Branch:** `main`, folder `/ (root)`
-   - **Save**
-4. Visit `https://<your-username>.github.io/<repo-name>/`.
-
-No build step or environment variables are required. The relative paths, favicon, and `.nojekyll` make the app work directly from the subpath.
+open link below : 
+https://kimitico.github.io/FiatFX/
 
 ---
 
