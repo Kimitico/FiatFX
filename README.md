@@ -1,8 +1,10 @@
 # FiatFX — Live Fiat-Only Currency Converter
 
-FiatFX is a zero-build, static web app for converting currencies using live exchange rates and tracking a personal watchlist. It deliberately covers **only active, government-issued ISO 4217 fiat currencies** — no crypto, no stablecoins, no metals, no synthetic units.
+FiatFX is a zero-build, static web app for converting currencies using live exchange rates and tracking a personal watchlist. It deliberately covers **only active, government-issued ISO 4217 fiat currencies** — no crypto, no stablecoins, no metals, no synthetic units. 
 
 It is a handful of plain HTML, CSS, and JavaScript files. No frameworks, no bundler, no npm install, no server code.
+
+Open in browser : https://kimitico.github.io/FiatFX/
 
 ---
 
