@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("color-scheme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = savedTheme;
+      }
+    } catch {
+      // Storage access blocked; keep system default ("light dark").
+    }
+  </script>
+  <meta name="description" content="Zero-build fiat-only live currency exchange rate converter and watchlist.">
+  <title>FiatFX — Live Fiat Currency Exchange Rates</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./currencies.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"></path>
+            <path d="M12 16.5h.01"></path>
+          </svg>
+        </span>
+        <div>
+          <h1 class="site-title">FiatFX</h1>
+          <p class="site-subtitle">Live fiat-only exchange rates</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="refresh-btn"
+          class="btn btn-secondary"
+          aria-label="Refresh exchange rates"
+        >
+          <svg class="icon icon-refresh" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <path d="M21 3v6h-6"></path>
+          </svg>
+          <span id="refresh-label">Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          id="auto-refresh-toggle"
+          class="btn btn-secondary auto-refresh-toggle"
+          aria-pressed="false"
+          title="Automatically refresh rates every 10 minutes while this tab is visible"
+        >
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span id="auto-refresh-label">Auto-refresh: Off</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="btn btn-icon"
+          aria-label="Switch color theme"
+        >
+          <span class="theme-option theme-option--to-dark">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span class="visually-hidden">Switch to dark theme</span>
+          </span>
+          <span class="theme-option theme-option--to-light">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span class="visually-hidden">Switch to light theme</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="container main-content">
+    <section id="converter-card" class="card converter-card" aria-labelledby="converter-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="converter-heading" class="section-title">Currency Converter</h2>
+          <p id="rate-meta" class="rate-meta">
+            <span id="rate-status-badge" class="status-badge" data-state="loading">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="rate-status-badge-text">Loading</span>
+            </span>
+            <span id="rate-status-text">Loading live rates…</span>
+            <time id="rate-updated-time" hidden></time>
+          </p>
+        </div>
+
+        <div class="provider-control">
+          <label for="provider-select" class="provider-label">Rate source</label>
+          <select id="provider-select" name="provider" class="provider-select">
+            <option value="auto">Auto (open.er-api → Frankfurter)</option>
+            <option value="open-er">open.er-api.com (Global)</option>
+            <option value="frankfurter">Frankfurter (ECB)</option>
+          </select>
+        </div>
+      </div>
+
+      <form id="converter-form" class="converter-form" novalidate>
+        <div class="field amount-field">
+          <label for="amount-input">Amount</label>
+          <div class="input-wrapper">
+            <span id="base-symbol" class="currency-prefix" aria-hidden="true">$</span>
+            <input
+              id="amount-input"
+              name="amount"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="done"
+              value="100"
+              aria-describedby="amount-error"
+            >
+          </div>
+          <p id="amount-error" class="field-error" role="alert" hidden></p>
+        </div>
+
+        <div class="currency-pair-row">
+          <div class="field currency-field">
+            <label id="base-currency-label" for="base-currency-input">From (Base)</label>
+            <div id="base-combobox" class="currency-combobox">
+              <div class="combobox-control">
+                <input
+                  id="base-currency-input"
+                  name="baseCurrency"
+                  type="text"
+                  class="combobox-input"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="base-currency-listbox"
+                  aria-haspopup="listbox"
+                  aria-autocomplete="list"
+                  aria-labelledby="base-currency-label"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="Search currency…"
+                >
+                <button type="button" class="combobox-toggle" tabindex="-1" aria-label="Toggle base currency list">
+                  <svg class="combobox-chevron" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </button>
+              </div>
+              <ul id="base-currency-listbox" class="combobox-listbox" role="listbox" aria-labelledby="base-currency-label" hidden></ul>
+            </div>
+          </div>
+
+          <div class="swap-wrapper">
+            <button
+              type="button"
+              id="swap-btn"
+              class="btn btn-swap"
+              aria-label="Swap base and target currencies"
+            >
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m16 3 4 4-4 4"></path>
+                <path d="M20 7H4"></path>
+                <path d="m8 21-4-4 4-4"></path>
+                <path d="M4 17h16"></path>
+              </svg>
+              <span class="swap-label">Swap</span>
+            </button>
+          </div>
+
+          <div class="field currency-field">
+            <label id="target-currency-label" for="target-currency-input">To (Target)</label>
+            <div id="target-combobox" class="currency-combobox">
+              <div class="combobox-control">
+                <input
+                  id="target-currency-input"
+                  name="targetCurrency"
+                  type="text"
+                  class="combobox-input"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="target-currency-listbox"
+                  aria-haspopup="listbox"
+                  aria-autocomplete="list"
+                  aria-labelledby="target-currency-label"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="Search currency…"
+                >
+                <button type="button" class="combobox-toggle" tabindex="-1" aria-label="Toggle target currency list">
+                  <svg class="combobox-chevron" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </button>
+              </div>
+              <ul id="target-currency-listbox" class="combobox-listbox" role="listbox" aria-labelledby="target-currency-label" hidden></ul>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <div id="conversion-output" class="conversion-output">
+        <p class="conversion-equation" id="conversion-equation">100.00 USD = — EUR</p>
+        <div class="conversion-rates">
+          <span id="unit-rate-forward" class="rate-pill">1 USD = — EUR</span>
+          <span id="unit-rate-inverse" class="rate-pill">1 EUR = — USD</span>
+        </div>
+      </div>
+
+      <section id="history-section" class="history-section" aria-labelledby="history-heading">
+        <div class="history-header">
+          <div>
+            <h3 id="history-heading" class="history-title">Exchange rate history</h3>
+            <p id="history-subtitle" class="history-subtitle">USD → EUR · Frankfurter (ECB)</p>
+          </div>
+          <div class="history-controls" role="group" aria-label="History range">
+            <button type="button" class="history-range-btn" data-days="7" aria-pressed="false">7D</button>
+            <button type="button" class="history-range-btn" data-days="30" aria-pressed="true">30D</button>
+            <button type="button" class="history-range-btn" data-days="90" aria-pressed="false">90D</button>
+          </div>
+        </div>
+        <div id="history-chart-wrap" class="history-chart-wrap">
+          <p class="history-state">Loading historical rates…</p>
+        </div>
+      </section>
+
+      <div id="fetch-error" class="banner-alert" role="alert" hidden>
+        <p id="fetch-error-text" class="banner-alert-text"></p>
+        <button type="button" id="retry-btn" class="btn btn-retry">Retry</button>
+      </div>
+    </section>
+
+    <section id="watchlist-card" class="card watchlist-card" aria-labelledby="watchlist-heading">
+      <div class="card-header watchlist-header">
+        <div>
+          <h2 id="watchlist-heading" class="section-title">Watchlist</h2>
+          <p class="section-subtitle">
+            Live conversions for <span id="watchlist-base-summary">100.00 USD</span> across your saved fiat currencies.
+          </p>
+        </div>
+
+        <form id="watchlist-form" class="watchlist-add-form">
+          <div class="field watchlist-select-field">
+            <label id="watchlist-currency-label" for="watchlist-currency-input" class="visually-hidden">Add target currency to watchlist</label>
+            <div id="watchlist-combobox" class="currency-combobox currency-combobox--compact">
+              <div class="combobox-control">
+                <input
+                  id="watchlist-currency-input"
+                  name="watchlistCurrency"
+                  type="text"
+                  class="combobox-input"
+                  role="combobox"
+                  aria-expanded="false"
+                  aria-controls="watchlist-currency-listbox"
+                  aria-haspopup="listbox"
+                  aria-autocomplete="list"
+                  aria-labelledby="watchlist-currency-label"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="Search currency to add…"
+                >
+                <button type="button" class="combobox-toggle" tabindex="-1" aria-label="Toggle watchlist currency list">
+                  <svg class="combobox-chevron" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </button>
+              </div>
+              <ul id="watchlist-currency-listbox" class="combobox-listbox" role="listbox" aria-labelledby="watchlist-currency-label" hidden></ul>
+            </div>
+          </div>
+          <button type="submit" id="watchlist-add-btn" class="btn btn-primary">
+            Add currency
+          </button>
+        </form>
+      </div>
+
+      <ul id="watchlist-list" class="watchlist-grid" role="list"></ul>
+
+      <p id="watchlist-empty" class="empty-state" hidden>
+        Your watchlist is empty. Choose a fiat currency above to start tracking rates.
+      </p>
+    </section>
+
+    <p id="status-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Fiat-only ISO 4217 currencies. Rates are cached locally for resilience and may differ from bank execution spreads.</p>
+    </div>
+  </footer>
+</body>
+</html>
